@@ -15,7 +15,12 @@ jest.mock("../../lib/i18n.config", () => ({
   __esModule: true,
   default: {
     language: "zh-CN",
-    changeLanguage: jest.fn().mockResolvedValue(undefined),
+    // 真实配置通过 i18next-browser-languagedetector 在 changeLanguage 时缓存语言到
+    // localStorage（key: i18nextLng，detection.caches: ["localStorage", "cookie"]），
+    // 此处模拟该持久化行为
+    changeLanguage: jest.fn().mockImplementation(async (lng: string) => {
+      localStorage.setItem("i18nextLng", lng);
+    }),
     on: jest.fn(),
     off: jest.fn(),
     t: jest.fn((key, fallback) => fallback || key),
@@ -60,6 +65,13 @@ describe("I18n System", () => {
       expect(screen.getByText("简体中文")).toBeInTheDocument();
     });
 
+    // Radix DropdownMenu 的 Trigger 监听 keydown（Enter/Space）切换开启状态；
+    // jsdom 下 fireEvent.click / fireEvent.pointerDown 均无法稳定触发开启，改用 keyDown Enter
+    const openDropdown = () => {
+      const button = screen.getByRole("button");
+      fireEvent.keyDown(button, { key: "Enter" });
+    };
+
     it("shows language options when clicked", async () => {
       render(
         <TestWrapper>
@@ -67,8 +79,7 @@ describe("I18n System", () => {
         </TestWrapper>
       );
 
-      const button = screen.getByRole("button");
-      fireEvent.click(button);
+      openDropdown();
 
       await waitFor(() => {
         expect(screen.getByText((content, _element) => {
@@ -87,8 +98,7 @@ describe("I18n System", () => {
         </TestWrapper>
       );
 
-      const button = screen.getByRole("button");
-      fireEvent.click(button);
+      openDropdown();
 
       await waitFor(() => {
         const englishOption = screen.getByText("English");
@@ -163,7 +173,8 @@ describe("I18n System", () => {
       it("formats currency for Chinese locale", () => {
         const formatted = formatCurrency(1234.56, "zh-CN", "CNY");
 
-        expect(formatted).toMatch(/￥1,234.56/);
+        // Node ICU 版本差异：人民币符号可能输出全角 ￥(U+FFE5) 或半角 ¥(U+00A5)，两者均接受
+        expect(formatted).toMatch(/[￥¥]1,234\.56/);
       });
 
       it("formats currency for US locale", () => {

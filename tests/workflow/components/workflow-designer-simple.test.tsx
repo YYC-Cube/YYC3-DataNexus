@@ -4,8 +4,12 @@ import '@testing-library/jest-dom';
 import { WorkflowDesigner } from '@/components/workflow/workflow-designer';
 
 // Mock reactflow
+// 组件通过 `import ReactFlow, { ... } from 'reactflow'` 使用默认导出：
+// mock 必须标记 __esModule 并提供 default，否则 esModuleInterop 会把整个
+// mock 模块对象当作默认导入，渲染时报 "Element type is invalid ... got: object"
 jest.mock('reactflow', () => ({
-  ReactFlow: ({ children, ...props }: { children?: React.ReactNode, [key: string]: any }) => (
+  __esModule: true,
+  default: ({ children, ...props }: { children?: React.ReactNode, [key: string]: any }) => (
     <div data-testid="react-flow-container" {...props}>
       Mocked ReactFlow
       {children}
@@ -16,6 +20,9 @@ jest.mock('reactflow', () => ({
   MiniMap: () => <div>MiniMap</div>,
   Controls: () => <div>Controls</div>,
   Background: () => <div>Background</div>,
+  // 组件 renderToolbar 直接渲染 <Panel>，onConnect 回调引用 addEdge，缺了会以 undefined 元素崩溃
+  Panel: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  addEdge: (edge: any, edges: any[]) => [...edges, edge],
   useReactFlow: () => ({})
 }));
 
@@ -43,7 +50,23 @@ jest.mock('@/components/ui/tabs', () => ({
   TabsList: ({ children }: any) => <div>{children}</div>,
   TabsTrigger: ({ children }: any) => <button>{children}</button>
 }));
-jest.mock('lucide-react', () => ({}));
+// 工具栏/表单会按命名导入渲染具体图标（Play、Save 等），
+// mock 必须对任意图标名返回可用组件，否则元素类型为 undefined 渲染崩溃
+jest.mock('lucide-react', () =>
+  new Proxy(
+    {},
+    {
+      get: (_target, prop) => {
+        if (prop === '__esModule') {
+          return true;
+        }
+        return (props: { [key: string]: any }) => (
+          <svg data-testid={`icon-${String(prop)}`} {...props} />
+        );
+      },
+    }
+  )
+);
 
 // Mock workflow services
 jest.mock('@/services/workflow/workflow-engine.service', () => ({
