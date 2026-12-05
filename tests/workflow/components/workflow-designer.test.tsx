@@ -10,8 +10,12 @@ import '@testing-library/jest-dom';
 jest.mock('reactflow/dist/style.css', () => ({}), { virtual: true });
 
 // Mock reactflow - 完整版本
+// 组件通过 `import ReactFlow, { ... } from 'reactflow'` 使用默认导出：
+// mock 必须标记 __esModule 并提供 default，否则 esModuleInterop 会把整个
+// mock 模块对象当作默认导入，渲染时报 "Element type is invalid ... got: object"
 jest.mock('reactflow', () => ({
-  ReactFlow: ({ children, ...props }: any) => (
+  __esModule: true,
+  default: ({ children, ...props }: any) => (
     <div data-testid="react-flow-container" {...props}>
       {children}
     </div>

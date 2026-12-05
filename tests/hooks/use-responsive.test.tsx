@@ -46,9 +46,15 @@ describe('use-responsive hooks', () => {
 
     it('should update when media query changes', () => {
       let listener: ((event: MediaQueryListEvent) => void) | null = null;
-      
+      // 模拟真实 MediaQueryList：matches 状态与 change 事件同步变化
+      // （hook 的 useEffect 依赖 [matches, query]，会在重渲后用 media.matches 回写状态，
+      //  因此仅触发事件而不更新 mock 的 matches 会被回写为 false）
+      let currentMatches = false;
+
       window.matchMedia = jest.fn().mockImplementation((query) => ({
-        matches: false,
+        get matches() {
+          return currentMatches;
+        },
         media: query,
         onchange: null,
         addListener: jest.fn(),
@@ -60,10 +66,11 @@ describe('use-responsive hooks', () => {
         dispatchEvent: jest.fn(),
       }));
 
-      const { result, rerender: _rerender } = renderHook(() => useMediaQuery('(max-width: 768px)'));
+      const { result } = renderHook(() => useMediaQuery('(max-width: 768px)'));
       expect(result.current).toBe(false);
 
       act(() => {
+        currentMatches = true;
         if (listener) {
           listener({ matches: true } as MediaQueryListEvent);
         }
@@ -116,9 +123,11 @@ describe('use-responsive hooks', () => {
     });
 
     it('should detect desktop viewport', () => {
-      window.matchMedia = jest.fn().mockImplementation(() => ({
-        matches: false,
-        media: '',
+      // 桌面视口 1024×768：命中 hook 的 lg 断点 "(min-width: 1024px) and (max-width: 1279px)"
+      // （hook 断点定义：isDesktop = isLg || isXl || is2xl，全部 min-width 查询返回 false 时 isDesktop 必为 false）
+      window.matchMedia = jest.fn().mockImplementation((query) => ({
+        matches: query.includes('1024'),
+        media: query,
         onchange: null,
         addListener: jest.fn(),
         removeListener: jest.fn(),
@@ -143,10 +152,11 @@ describe('use-responsive hooks', () => {
     it('should provide window dimensions', () => {
       const { result } = renderHook(() => useResponsive());
 
-      expect(result.current).toHaveProperty('width');
-      expect(result.current).toHaveProperty('height');
-      expect(typeof result.current.width).toBe('number');
-      expect(typeof result.current.height).toBe('number');
+      // 实现返回的字段名是 windowWidth / windowHeight（非 width/height）
+      expect(result.current).toHaveProperty('windowWidth');
+      expect(result.current).toHaveProperty('windowHeight');
+      expect(typeof result.current.windowWidth).toBe('number');
+      expect(typeof result.current.windowHeight).toBe('number');
     });
   });
 
