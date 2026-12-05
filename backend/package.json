@@ -41,7 +41,7 @@
     "redis": "^4.6.11",
     "socket.io": "^4.7.2",
     "winston": "^3.11.0",
-    "joi": "^18.1.2",
+    "joi": "^18.3.2",
     "csv-stringify": "^6.7.0"
   },
   "devDependencies": {
