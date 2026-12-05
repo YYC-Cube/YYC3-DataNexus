@@ -40,7 +40,9 @@
     "prom-client": "^15.1.0",
     "redis": "^4.6.11",
     "socket.io": "^4.7.2",
-    "winston": "^3.11.0"
+    "winston": "^3.11.0",
+    "joi": "^18.1.2",
+    "csv-stringify": "^6.7.0"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
