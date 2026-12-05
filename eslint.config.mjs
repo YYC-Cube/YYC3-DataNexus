@@ -1,3 +1,7 @@
+// eslint.config.mjs（原 eslint.config.js 迁移 2026-12-05）：
+// flat config 内容为 ESM，而包无 "type":"module"——Node 18 按 CJS 加载 .js 配置
+// 报 "Cannot use import statement outside a module"（Test Gate 18.x Lint 步骤红根因）。
+// .mjs 后缀显式声明 ESM，18/20/22 全兼容。内容零改动。
 import js from '@eslint/js'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
