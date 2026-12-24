@@ -96,7 +96,7 @@
     "@vitest/ui": "latest",
     "@yyc3/ui": "^2.1.1",
     "autoprefixer": "latest",
-    "axios": "^1.12.2",
+    "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.0.4",
