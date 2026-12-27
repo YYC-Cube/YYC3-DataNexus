@@ -112,7 +112,18 @@ jobs:
 
       - name: Upload test artifacts
         uses: actions/upload-artifact@v4
-        if: failure()
+        if: (failure()) && github.server_url == 'https://github.com'
+        with:
+          name: test-results-${{ matrix.node-version }}
+          path: |
+            test-results/
+            coverage/
+            playwright-report/
+          retention-days: 30
+      # 产物按平台分流：官方 @v4 把非 github.com 的服务端判为 GHES 并直接报错；不能用 @v3（GitHub 在任务启动前就拒绝引用 @v3 的工作流）
+      - name: Upload test artifacts (Gitea)
+        uses: ChristopherHX/gitea-upload-artifact@81f940d004763f986ba3582c007fd842dd5cb0d7
+        if: (failure()) && github.server_url != 'https://github.com'
         with:
           name: test-results-${{ matrix.node-version }}
           path: |
@@ -128,7 +139,18 @@ jobs:
 
       - name: Upload test report
         uses: actions/upload-artifact@v4
-        if: always()
+        if: (always()) && github.server_url == 'https://github.com'
+        with:
+          name: test-report-${{ matrix.node-version }}
+          path: |
+            test-report.html
+            test-report.json
+            test-report.md
+          retention-days: 30
+      # 产物按平台分流：官方 @v4 把非 github.com 的服务端判为 GHES 并直接报错；不能用 @v3（GitHub 在任务启动前就拒绝引用 @v3 的工作流）
+      - name: Upload test report (Gitea)
+        uses: ChristopherHX/gitea-upload-artifact@81f940d004763f986ba3582c007fd842dd5cb0d7
+        if: (always()) && github.server_url != 'https://github.com'
         with:
           name: test-report-${{ matrix.node-version }}
           path: |
